@@ -287,8 +287,13 @@ function GalleryArchitecture({
         ))}
 
       {hoveredHint && (
-        <Html position={hoveredHint.pos} center distanceFactor={6.2} style={{ pointerEvents: 'none' }}>
-          <div className="whitespace-nowrap rounded-full border border-white/20 bg-slate-950/92 px-3.5 py-1 font-mono text-[11px] font-medium tracking-wide text-slate-100 shadow-xl backdrop-blur-md">
+        <Html
+          position={hoveredHint.pos}
+          center
+          zIndexRange={[15, 0]}
+          style={{ pointerEvents: 'none' }}
+        >
+          <div className="whitespace-nowrap rounded-full border border-sky-400/35 bg-slate-950/95 px-3.5 py-1 font-mono text-[11px] font-medium tracking-wide text-slate-100 shadow-xl">
             {hoveredHint.label}
           </div>
         </Html>

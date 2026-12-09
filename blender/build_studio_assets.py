@@ -721,14 +721,14 @@ def build_companions(col, mats):
 
     slope_dy = d * 0.75
     slope_len = math.hypot(slope_dy, h)
-    tilt_x = math.atan2(slope_dy, h)
+    tilt_x = -math.atan2(slope_dy, h)
     n_front = Vector((0.0, -h, slope_dy)).normalized()
-    local_face_center = Vector((0.0, -d * 0.125, h * 0.5)) + n_front * 0.0022
+    local_face_center = Vector((0.0, -d * 0.125, h * 0.5)) + n_front * 0.0014
     yaw_m = Euler((0, 0, plaque_yaw), "XYZ").to_matrix()
     make_uv_screen_quad(
         "Name_Plate_Face",
-        width=w * 0.88,
-        height=slope_len * 0.72,
+        width=w * 0.90,
+        height=slope_len * 0.80,
         curve_depth=0.0,
         segments_x=2,
         location=plaque_pos + (yaw_m @ local_face_center),

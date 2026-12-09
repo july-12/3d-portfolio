@@ -584,36 +584,46 @@ export function createMascotFaceTexture(mood: MascotMood): THREE.CanvasTexture {
 
 export function createNamePlateTexture(profile: PortfolioConfig['profile']): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 256;
+  canvas.width = 1024;
+  canvas.height = 320;
   const ctx = canvas.getContext('2d')!;
 
-  const grad = ctx.createLinearGradient(0, 0, 768, 256);
-  grad.addColorStop(0, '#141921');
-  grad.addColorStop(1, '#1E2530');
+  const grad = ctx.createLinearGradient(0, 0, 1024, 320);
+  grad.addColorStop(0, '#0A0F18');
+  grad.addColorStop(1, '#141D2B');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 768, 256);
+  ctx.fillRect(0, 0, 1024, 320);
 
-  ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(14, 14, 740, 228);
+  // Machined brass outer & inner inlay border
+  ctx.strokeStyle = 'rgba(245, 158, 11, 0.85)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(16, 16, 992, 288);
 
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(28, 28, 968, 264);
+
+  // Top status indicator
   ctx.fillStyle = '#34D399';
   ctx.beginPath();
-  ctx.arc(52, 62, 8, 0, Math.PI * 2);
+  ctx.arc(64, 72, 10, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#94A3B8';
-  ctx.font = '600 20px "JetBrains Mono", monospace';
-  ctx.fillText('GLOBAL REMOTE · 3D & HARDWARE-WEB LAB', 76, 69);
+  ctx.fillStyle = '#38BDF8';
+  ctx.font = '700 26px "JetBrains Mono", monospace';
+  ctx.fillText('3D WEBGL · 80x SEO · WEBSERIAL LAB', 92, 81);
 
-  ctx.fillStyle = '#F8FAFC';
-  ctx.font = '700 50px "Space Grotesk", "PingFang SC", sans-serif';
-  ctx.fillText(profile.displayName, 46, 144);
+  // High-contrast bold engraved name
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 72px "Space Grotesk", "PingFang SC", sans-serif';
+  ctx.fillText(profile.displayName, 54, 178);
 
-  ctx.fillStyle = '#F59E0B';
-  ctx.font = '500 21px "JetBrains Mono", monospace';
-  ctx.fillText(profile.email, 46, 198);
+  // Clear bottom contact email
+  ctx.fillStyle = '#FBBF24';
+  ctx.font = '600 30px "JetBrains Mono", monospace';
+  ctx.fillText(profile.email, 54, 248);
 
-  return configureGltfCanvasTexture(canvas);
+  const tex = configureGltfCanvasTexture(canvas);
+  tex.anisotropy = 16;
+  return tex;
 }

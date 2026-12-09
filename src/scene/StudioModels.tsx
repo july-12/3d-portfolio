@@ -506,6 +506,7 @@ export function StudioModels({
             mesh.name === 'Screen_Main' ||
             mesh.name === 'Screen_Side' ||
             mesh.name === 'Mascot_Face' ||
+            mesh.name === 'Name_Plate_Face' ||
             mesh.name === 'Wall_Blueprint' ||
             mesh.name === 'DevBoard_OLED'
           ) {
@@ -592,9 +593,10 @@ export function StudioModels({
       map: namePlateTexture,
       emissiveMap: namePlateTexture,
       emissive: new THREE.Color('#ffffff'),
-      emissiveIntensity: lightingMode === 'day' ? 0.14 : 0.36,
-      roughness: 0.3,
-      metalness: 0.35,
+      emissiveIntensity: lightingMode === 'day' ? 0.58 : 0.92,
+      roughness: 0.22,
+      metalness: 0.15,
+      toneMapped: false,
     });
     nameFace.material = mat;
     return () => mat.dispose();
@@ -857,8 +859,8 @@ export function StudioModels({
     } else if (name.startsWith('Name_Plate')) {
       e.stopPropagation();
       setHoveredHint({
-        label: isEn ? 'Productized Services & Project Inquiry' : '标准化技术服务包 & 合作询盘',
-        pos: [0.18, 0.11, 0.32],
+        label: isEn ? 'Services & Project Inquiry' : '技术服务包 & 合作询盘',
+        pos: [0.18, 0.072, 0.32],
       });
     } else {
       setHoveredHint(null);
@@ -1008,8 +1010,13 @@ export function StudioModels({
       </mesh>
 
       {hoveredHint && (
-        <Html position={hoveredHint.pos} center distanceFactor={2.6} style={{ pointerEvents: 'none' }}>
-          <div className="whitespace-nowrap rounded-full border border-white/15 bg-slate-950/92 px-3 py-1 font-mono text-[11px] font-medium tracking-wide text-slate-100 shadow-lg backdrop-blur-md">
+        <Html
+          position={hoveredHint.pos}
+          center
+          zIndexRange={[15, 0]}
+          style={{ pointerEvents: 'none' }}
+        >
+          <div className="whitespace-nowrap rounded-full border border-sky-400/35 bg-slate-950/95 px-3 py-1 font-mono text-[11px] font-medium tracking-wide text-slate-100 shadow-xl">
             {hoveredHint.label}
           </div>
         </Html>
