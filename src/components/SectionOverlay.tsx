@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  ArrowDown,
   ArrowUpRight,
   Briefcase,
   Check,
@@ -19,7 +18,9 @@ import {
   Mail,
   MapPin,
   Orbit,
+  PanelBottomOpen,
   Sparkles,
+  X,
   Zap,
 } from 'lucide-react';
 import type { PortfolioConfig } from '../config/portfolio.config';
@@ -43,6 +44,8 @@ interface SectionOverlayProps {
   copiedEmail: boolean;
   toastMessage: string | null;
   activeTool: ActiveLabTool;
+  overlayOpen: boolean;
+  onToggleOverlay: () => void;
   onSelectSection: (section: SectionId) => void;
   onToggleCameraMode: () => void;
   onToggleExploded: () => void;
@@ -65,6 +68,8 @@ export function SectionOverlay({
   copiedEmail,
   toastMessage,
   activeTool,
+  overlayOpen,
+  onToggleOverlay,
   onSelectSection,
   onToggleCameraMode,
   onToggleExploded,
@@ -79,15 +84,13 @@ export function SectionOverlay({
   const cardClass = isDay ? 'studio-glass-day text-slate-900' : 'studio-glass-dark text-slate-100';
   const mutedText = isDay ? 'text-slate-600' : 'text-slate-400';
   const subtleBg = isDay ? 'bg-slate-900/5 border-slate-900/10' : 'bg-white/[0.04] border-white/10';
+  const closeBtnClass = isDay
+    ? 'rounded-full border border-slate-900/10 bg-slate-900/5 p-1.5 text-slate-600 transition hover:bg-slate-900/15 hover:text-slate-950'
+    : 'rounded-full border border-white/10 bg-white/5 p-1.5 text-slate-400 transition hover:bg-white/15 hover:text-white';
 
   const { profile, projects, skillGroups, experiences, education, chapters, services } = config;
   const currentProject = projects[selectedProjectIndex] ?? projects[0];
-  const currentChapterIdx = chapters.findIndex((c) => c.id === activeSection);
-
-  const stepChapter = (dir: -1 | 1) => {
-    const nextIdx = Math.min(chapters.length - 1, Math.max(0, currentChapterIdx + dir));
-    onSelectSection(chapters[nextIdx].id);
-  };
+  const currentChapter = chapters.find((c) => c.id === activeSection) ?? chapters[0];
 
   if (activeTool) {
     return null;
@@ -124,8 +127,8 @@ export function SectionOverlay({
                   ? 'Free Walk · WASD Move / Click Floor to Teleport / Drag 360°'
                   : '展厅漫步 · WASD 走动 / 点击地板传送 / 拖拽环视'
                 : isEn
-                  ? 'Free 360° Orbit · Drag to Rotate / Scroll Zoom / Click ESP32 or Props'
-                  : '自由 360° 漫游 · 拖拽旋转 / 滚轮缩放 / 点击开发板或道具互动'}
+                  ? 'Free 360° Orbit · Drag to Rotate / Scroll Zoom / Click Props'
+                  : '自由 360° 漫游 · 拖拽旋转 / 滚轮缩放 / 点击任意桌面道具'}
             </span>
             <button
               type="button"
@@ -139,26 +142,54 @@ export function SectionOverlay({
         </div>
       )}
 
-      {cameraMode === 'guided' && (
+      {/* Minimized state: discreet floating pill at bottom-right to restore info card anytime */}
+      {cameraMode === 'guided' && !overlayOpen && (
+        <button
+          type="button"
+          onClick={onToggleOverlay}
+          title={isEn ? 'Restore Info Card (Key C)' : '展开介绍面板 (快捷键 C)'}
+          className={`no-print pointer-events-auto fixed bottom-4 right-4 z-30 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[11px] font-medium transition hover:scale-105 ${cardClass}`}
+        >
+          <PanelBottomOpen className="h-3.5 w-3.5 text-sky-400" />
+          <span>
+            {currentChapter.index} · {isEn ? `Show ${currentChapter.shortLabel}` : `展开${currentChapter.label}`}
+          </span>
+          <kbd className="hidden rounded bg-current/10 px-1 py-0.5 text-[10px] opacity-70 sm:inline">C</kbd>
+        </button>
+      )}
+
+      {cameraMode === 'guided' && overlayOpen && (
         <>
           {/* 01. OVERVIEW */}
           {activeSection === 'overview' && (
-            <div className="flex flex-col items-start justify-between gap-4 lg:flex-row lg:items-end">
-              <div className={`pointer-events-auto max-w-xl rounded-2xl p-5 sm:p-6 ${cardClass}`}>
-                <div className="mb-2 flex items-center gap-2 font-mono text-[11px] tracking-wide text-emerald-400">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                  <span>{profile.brandLabel} · {profile.location}</span>
+            <div className="flex items-end justify-start">
+              <div className={`pointer-events-auto relative max-w-lg rounded-2xl p-5 ${cardClass}`}>
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 font-mono text-[11px] tracking-wide text-emerald-400">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                    <span>{profile.brandLabel}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onToggleOverlay}
+                    title={isEn ? 'Minimize Panel (Esc / C)' : '收起介绍面板 (Esc / C)'}
+                    aria-label="Minimize overview card"
+                    className={closeBtnClass}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </div>
-                <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
+
+                <h1 className="font-display text-2xl font-bold tracking-tight">
                   {profile.displayName}
                 </h1>
                 <p className="mt-0.5 font-mono text-xs font-medium text-sky-400">{profile.title}</p>
-                <p className={`mt-2 text-xs leading-relaxed sm:text-sm ${mutedText}`}>{profile.tagline}</p>
+                <p className={`mt-2 text-xs leading-relaxed ${mutedText}`}>{profile.tagline}</p>
 
-                <div className="mt-4 grid grid-cols-3 gap-2">
+                <div className="mt-3.5 grid grid-cols-3 gap-2">
                   {profile.keyAchievements.map((item) => (
                     <div key={item.label} className={`rounded-xl border px-2.5 py-2 ${subtleBg}`}>
-                      <div className="font-display text-base font-bold text-amber-400 sm:text-lg">
+                      <div className="font-display text-base font-bold text-amber-400">
                         {item.metric}
                       </div>
                       <div className={`text-[10px] leading-tight ${mutedText}`}>{item.label}</div>
@@ -166,75 +197,54 @@ export function SectionOverlay({
                   ))}
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2">
+                <div className="mt-3.5 flex flex-wrap items-center gap-2">
                   {worldMode === 'gallery' ? (
                     <button
                       type="button"
                       onClick={onTriggerOverdrive}
-                      className="flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-amber-400/25 transition hover:bg-amber-300"
+                      className="flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 shadow-lg shadow-amber-400/25 transition hover:bg-amber-300"
                     >
                       <Zap className="h-3.5 w-3.5" />
-                      <span>{isEn ? 'Overdrive Pulse (Space)' : '触发空间脉冲 (Space)'}</span>
+                      <span>{isEn ? 'Overdrive (Space)' : '空间脉冲 (Space)'}</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => onOpenTool('hardware')}
-                      className="flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-emerald-400/20 transition hover:bg-emerald-300"
+                      className="flex items-center gap-1.5 rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 shadow-lg shadow-emerald-400/20 transition hover:bg-emerald-300"
                     >
                       <Cpu className="h-3.5 w-3.5" />
-                      <span>{isEn ? 'ESP32 WebSerial Lab' : 'ESP32 串口姿态台'}</span>
+                      <span>{isEn ? 'ESP32 WebSerial' : 'ESP32 串口姿态台'}</span>
                     </button>
                   )}
 
                   <button
                     type="button"
                     onClick={() => onOpenTool('glb-inspector')}
-                    className="flex items-center gap-1.5 rounded-xl bg-sky-400 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-300"
+                    className="flex items-center gap-1.5 rounded-xl bg-sky-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-300"
                   >
                     <Layers className="h-3.5 w-3.5" />
-                    <span>{isEn ? '3D GLB Profiler' : '3D GLB 体检器'}</span>
+                    <span>{isEn ? 'GLB Profiler' : 'GLB 体检器'}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onSelectSection('projects')}
-                    className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition ${subtleBg}`}
+                    className={`flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${subtleBg}`}
                   >
-                    <span>{isEn ? 'Case Studies' : '代表案例'}</span>
+                    <span>{isEn ? 'Cases' : '代表案例'}</span>
                     <ArrowUpRight className="h-3.5 w-3.5 text-sky-400" />
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onSelectSection('contact')}
-                    className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-medium transition ${subtleBg}`}
+                    className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition ${subtleBg}`}
                   >
                     <Briefcase className="h-3.5 w-3.5 text-amber-400" />
-                    <span>{isEn ? 'Work With Me' : '技术服务包'}</span>
+                    <span>{isEn ? 'Services' : '服务合作'}</span>
                   </button>
                 </div>
-              </div>
-
-              <div className={`pointer-events-auto hidden rounded-2xl px-4 py-3 text-right xl:block ${cardClass}`}>
-                <p className="font-mono text-[11px] text-amber-400">
-                  {worldMode === 'studio'
-                    ? 'CYCLES BAKED GI · 5 DRACO GLBS · PRESS [G] FOR LIGHT GALLERY'
-                    : 'INSTANCED 3D GALLERY · PRESS [G] FOR HARDWARE DESK'}
-                </p>
-                <p className={`mt-1 text-xs ${mutedText}`}>
-                  {isEn
-                    ? 'Click the ESP32-S3 board on the desk to test live WebSerial 3D telemetry'
-                    : '直接点击书桌前方的 ESP32-S3 开发板体验 WebSerial 实时 3D 姿态联动'}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => stepChapter(1)}
-                  className="mt-2 inline-flex items-center gap-1 font-mono text-[11px] text-sky-400 hover:underline"
-                >
-                  <span>{isEn ? 'Scroll to 02 Case Studies' : '滚轮进入 02 代表案例'}</span>
-                  <ArrowDown className="h-3 w-3 animate-bounce" />
-                </button>
               </div>
             </div>
           )}
@@ -243,31 +253,42 @@ export function SectionOverlay({
           {activeSection === 'projects' && (
             <div className="flex h-full items-end justify-end pt-14 sm:items-center">
               <div className={`pointer-events-auto flex max-h-[75vh] w-full max-w-[430px] flex-col rounded-2xl p-5 ${cardClass}`}>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[11px] uppercase tracking-wider text-sky-400">
                     02 / {isEn ? 'VERIFIED CASE STUDIES' : '实战量化案例'}
                   </span>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onSelectProject((selectedProjectIndex - 1 + projects.length) % projects.length)
+                        }
+                        aria-label="Previous case study"
+                        className={`rounded-lg border p-1 transition ${subtleBg}`}
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="px-1 font-mono text-[11px]">
+                        {selectedProjectIndex + 1}/{projects.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onSelectProject((selectedProjectIndex + 1) % projects.length)}
+                        aria-label="Next case study"
+                        className={`rounded-lg border p-1 transition ${subtleBg}`}
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        onSelectProject((selectedProjectIndex - 1 + projects.length) % projects.length)
-                      }
-                      aria-label="Previous case study"
-                      className={`rounded-lg border p-1 transition ${subtleBg}`}
+                      onClick={onToggleOverlay}
+                      title={isEn ? 'Minimize Panel (Esc / C)' : '收起面板 (Esc / C)'}
+                      aria-label="Minimize case study card"
+                      className={closeBtnClass}
                     >
-                      <ChevronLeft className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="px-1.5 font-mono text-[11px]">
-                      {selectedProjectIndex + 1}/{projects.length}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onSelectProject((selectedProjectIndex + 1) % projects.length)}
-                      aria-label="Next case study"
-                      className={`rounded-lg border p-1 transition ${subtleBg}`}
-                    >
-                      <ChevronRight className="h-3.5 w-3.5" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
@@ -393,9 +414,20 @@ export function SectionOverlay({
           {activeSection === 'architecture' && (
             <div className="flex h-full items-end justify-start pt-14 sm:items-center">
               <div className={`pointer-events-auto max-h-[75vh] w-full max-w-[430px] overflow-y-auto rounded-2xl p-5 ${cardClass}`}>
-                <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-sky-400">
-                  <Layers className="h-3.5 w-3.5" />
-                  <span>03 / {isEn ? 'FULL-STACK & GRAPHICS MOAT' : '全栈与图形技术壁垒'}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-sky-400">
+                    <Layers className="h-3.5 w-3.5" />
+                    <span>03 / {isEn ? 'FULL-STACK & GRAPHICS MOAT' : '全栈与图形技术壁垒'}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onToggleOverlay}
+                    title={isEn ? 'Minimize Panel (Esc / C)' : '收起面板 (Esc / C)'}
+                    aria-label="Minimize skills card"
+                    className={closeBtnClass}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 </div>
                 <h2 className="mt-1.5 font-display text-xl font-bold">
                   {isEn ? 'Silicon-to-Browser Engineering' : '从芯片串口到全球流量闭环'}
@@ -437,9 +469,20 @@ export function SectionOverlay({
           {activeSection === 'experience' && (
             <div className="flex h-full items-end justify-start pt-14 sm:items-center">
               <div className={`pointer-events-auto max-h-[75vh] w-full max-w-[445px] overflow-y-auto rounded-2xl p-5 ${cardClass}`}>
-                <span className="font-mono text-[11px] uppercase tracking-wider text-amber-400">
-                  04 / {isEn ? '12+ YEARS TRACK RECORD' : '12 年+ 跨界工程沉淀'}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-amber-400">
+                    04 / {isEn ? '12+ YEARS TRACK RECORD' : '12 年+ 跨界工程沉淀'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onToggleOverlay}
+                    title={isEn ? 'Minimize Panel (Esc / C)' : '收起面板 (Esc / C)'}
+                    aria-label="Minimize track record card"
+                    className={closeBtnClass}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
                 <h2 className="mt-1.5 font-display text-xl font-bold">
                   {isEn ? 'Career & Engineering Span' : '职业履历与技术跨度'}
                 </h2>
@@ -503,15 +546,25 @@ export function SectionOverlay({
           {activeSection === 'contact' && (
             <div className="flex h-full items-end justify-end pt-14 sm:items-center">
               <div className={`pointer-events-auto max-h-[76vh] w-full max-w-[440px] overflow-y-auto rounded-2xl p-5 sm:p-6 ${cardClass}`}>
-                <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-400">
-                  05 / {isEn ? 'PRODUCTIZED SERVICES & INQUIRY' : '标准化技术服务与合作询盘'}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-400">
+                    05 / {isEn ? 'PRODUCTIZED SERVICES & INQUIRY' : '标准化技术服务与合作询盘'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onToggleOverlay}
+                    title={isEn ? 'Minimize Panel (Esc / C)' : '收起面板 (Esc / C)'}
+                    aria-label="Minimize services card"
+                    className={closeBtnClass}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
                 <h2 className="mt-1 font-display text-xl font-bold sm:text-2xl">
                   {isEn ? 'Build High-Moat Web3D, SEO & Hardware Tools' : '合作打造高壁垒 3D、SEO 与软硬协同产品'}
                 </h2>
                 <p className={`mt-1.5 text-xs leading-relaxed ${mutedText}`}>{profile.availability}</p>
 
-                {/* 3 Productized Consulting Offerings */}
                 <div className="mt-3.5 space-y-2">
                   {services.map((svc) => (
                     <div key={svc.id} className={`rounded-xl border p-3 ${subtleBg}`}>
@@ -524,7 +577,6 @@ export function SectionOverlay({
                   ))}
                 </div>
 
-                {/* Async Global Contact Card (Zero domestic phone exposed!) */}
                 <div className={`mt-3.5 space-y-2 rounded-xl border p-3.5 text-xs ${subtleBg}`}>
                   <div className="flex items-center gap-2">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-400" />

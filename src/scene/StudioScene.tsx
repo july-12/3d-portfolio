@@ -186,6 +186,17 @@ class WebGLErrorBoundary extends Component<
 
 export function StudioScene(props: StudioSceneProps) {
   const cameraPosRef = useRef<[number, number, number]>(CAMERA_WAYPOINTS.overview.position);
+  const mountedRef = useRef(true);
+  const cleanupCtxListenerRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cleanupCtxListenerRef.current?.();
+      cleanupCtxListenerRef.current = null;
+    };
+  }, []);
 
   return (
     <div className="relative h-full w-full">
@@ -201,10 +212,16 @@ export function StudioScene(props: StudioSceneProps) {
             toneMappingExposure: 1.24,
           }}
           onCreated={({ gl }) => {
-            gl.domElement.addEventListener('webglcontextlost', (e) => {
+            cleanupCtxListenerRef.current?.();
+            const onLost = (e: Event) => {
+              if (!mountedRef.current) return;
               e.preventDefault();
               props.onWebGLFallback();
-            });
+            };
+            gl.domElement.addEventListener('webglcontextlost', onLost);
+            cleanupCtxListenerRef.current = () => {
+              gl.domElement.removeEventListener('webglcontextlost', onLost);
+            };
           }}
         >
           <ZeroLightAtmosphereAndTelemetry

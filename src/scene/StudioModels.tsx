@@ -192,103 +192,6 @@ function VinylAmbientParticles({ playing, reducedMotion }: { playing: boolean; r
   );
 }
 
-function InteractiveHotspots({
-  visible,
-  isEn,
-  vinylPlaying,
-  imuConnected,
-  lampOn,
-  onToggleVinyl,
-  onToggleLamp,
-  onOpenRgbMixer,
-  onOpenHardwareLab,
-  onOpenGlbInspector,
-}: {
-  visible: boolean;
-  isEn: boolean;
-  vinylPlaying: boolean;
-  imuConnected: boolean;
-  lampOn: boolean;
-  onToggleVinyl: () => void;
-  onToggleLamp: () => void;
-  onOpenRgbMixer: () => void;
-  onOpenHardwareLab: () => void;
-  onOpenGlbInspector: () => void;
-}) {
-  if (!visible) return null;
-
-  const pins: { label: string; pos: [number, number, number]; color: string; onClick: () => void }[] = [
-    {
-      label: imuConnected
-        ? isEn
-          ? '⚡ USB Serial Live'
-          : '⚡ USB 串口已连'
-        : isEn
-          ? '⚡ ESP32 WebSerial IMU'
-          : '⚡ ESP32 WebSerial 姿态板',
-      pos: [-0.23, 0.11, 0.3],
-      color: 'border-emerald-400/60 text-emerald-200',
-      onClick: onOpenHardwareLab,
-    },
-    {
-      label: isEn ? '◈ 3D GLB Profiler' : '◈ GLB 性能体检器',
-      pos: [-0.05, 0.56, -0.2],
-      color: 'border-sky-400/60 text-sky-200',
-      onClick: onOpenGlbInspector,
-    },
-    {
-      label: lampOn
-        ? isEn
-          ? '💡 Lamp GI: ON (Ch G)'
-          : '💡 台灯烘焙光: 开 (G)'
-        : isEn
-          ? '💡 Lamp GI: OFF (Ch G)'
-          : '💡 台灯烘焙光: 关 (G)',
-      pos: [-0.52, 0.62, 0.12],
-      color: 'border-amber-300/55 text-amber-100',
-      onClick: onToggleLamp,
-    },
-    {
-      label: isEn ? '🎛 3-Ch RGB GI Mixer (B)' : '🎛 RGB 三通道混光台 (B)',
-      pos: [0.0, 0.88, -0.58],
-      color: 'border-rose-400/55 text-rose-200',
-      onClick: onOpenRgbMixer,
-    },
-    {
-      label: vinylPlaying
-        ? isEn
-          ? '♪ Lo-Fi Playing'
-          : '♪ 黑胶播放中'
-        : isEn
-          ? '♪ Spin Lo-Fi Vinyl'
-          : '♪ 点击播黑胶',
-      pos: [-1.35, 0.06, -0.16],
-      color: 'border-amber-400/55 text-amber-200',
-      onClick: onToggleVinyl,
-    },
-  ];
-
-  return (
-    <>
-      {pins.map((pin) => (
-        <Html key={pin.label} position={pin.pos} center distanceFactor={2.9}>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              pin.onClick();
-            }}
-            className={`group flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-slate-950/80 px-2.5 py-0.5 font-mono text-[10px] tracking-wide shadow-lg backdrop-blur-md transition hover:scale-105 hover:bg-slate-900 ${pin.color}`}
-          >
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />
-            <span>{pin.label}</span>
-          </button>
-        </Html>
-      ))}
-    </>
-  );
-}
-
 export function StudioModels({
   config,
   activeSection,
@@ -1103,19 +1006,6 @@ export function StudioModels({
           wireframe={wireframeMode}
         />
       </mesh>
-
-      <InteractiveHotspots
-        visible={(activeSection === 'overview' || cameraMode === 'orbit') && !hoveredHint}
-        isEn={isEn}
-        vinylPlaying={vinylPlaying}
-        imuConnected={imu.connected}
-        lampOn={giMix.lampIntensity > 0.12}
-        onToggleVinyl={onToggleVinyl}
-        onToggleLamp={onToggleDeskLampGi}
-        onOpenRgbMixer={onOpenRgbMixer}
-        onOpenHardwareLab={() => onOpenTool('hardware')}
-        onOpenGlbInspector={() => onOpenTool('glb-inspector')}
-      />
 
       {hoveredHint && (
         <Html position={hoveredHint.pos} center distanceFactor={2.6} style={{ pointerEvents: 'none' }}>

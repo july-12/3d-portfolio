@@ -446,6 +446,17 @@ export function GalleryScene(props: GallerySceneProps) {
   const cameraPosRef = useRef<[number, number, number]>([0.0, 2.08, 6.25]);
   const [teleportTarget, setTeleportTarget] = useState<[number, number] | null>(null);
   const [clickRipple, setClickRipple] = useState<{ xz: [number, number]; nonce: number } | null>(null);
+  const mountedRef = useRef(true);
+  const cleanupCtxListenerRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cleanupCtxListenerRef.current?.();
+      cleanupCtxListenerRef.current = null;
+    };
+  }, []);
 
   const handleTeleport = (xz: [number, number]) => {
     setTeleportTarget(xz);
@@ -467,10 +478,16 @@ export function GalleryScene(props: GallerySceneProps) {
             toneMappingExposure: 1.08,
           }}
           onCreated={({ gl }) => {
-            gl.domElement.addEventListener('webglcontextlost', (e) => {
+            cleanupCtxListenerRef.current?.();
+            const onLost = (e: Event) => {
+              if (!mountedRef.current) return;
               e.preventDefault();
               props.onWebGLFallback();
-            });
+            };
+            gl.domElement.addEventListener('webglcontextlost', onLost);
+            cleanupCtxListenerRef.current = () => {
+              gl.domElement.removeEventListener('webglcontextlost', onLost);
+            };
           }}
         >
           <GalleryAtmosphereAndTelemetry

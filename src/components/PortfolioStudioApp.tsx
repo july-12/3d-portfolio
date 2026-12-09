@@ -62,6 +62,7 @@ export function PortfolioStudioApp({ locale }: { locale: Locale }) {
   const [wireframeMode, setWireframeMode] = useState(false);
   const [keyPressSignal, setKeyPressSignal] = useState(0);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [overlayOpen, setOverlayOpen] = useState(true);
   const [activeTool, setActiveTool] = useState<ActiveLabTool>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
@@ -263,6 +264,7 @@ export function PortfolioStudioApp({ locale }: { locale: Locale }) {
   const handleSelectSection = useCallback((section: SectionId) => {
     setCameraMode('guided');
     setActiveSection(section);
+    setOverlayOpen(true);
   }, []);
 
   const handleFocusGalleryExhibit = useCallback(
@@ -445,6 +447,10 @@ export function PortfolioStudioApp({ locale }: { locale: Locale }) {
           setRgbMixerOpen(false);
           return;
         }
+        if (overlayOpen) {
+          setOverlayOpen(false);
+          return;
+        }
       }
 
       if (e.code === 'Space' && viewMode === '3d' && worldMode === 'gallery' && !activeTool) {
@@ -473,6 +479,8 @@ export function PortfolioStudioApp({ locale }: { locale: Locale }) {
           handleToggleCameraMode();
         } else if (key === 'l') {
           handleCycleLighting();
+        } else if (key === 'c' && !activeTool) {
+          setOverlayOpen((prev) => !prev);
         } else if (key === 'x') {
           handleToggleWireframe();
         } else if (key === 'i') {
@@ -510,6 +518,7 @@ export function PortfolioStudioApp({ locale }: { locale: Locale }) {
     cameraMode,
     activeTool,
     rgbMixerOpen,
+    overlayOpen,
     config.chapters,
     handleCycleLighting,
     handleCycleShader,
@@ -609,6 +618,8 @@ export function PortfolioStudioApp({ locale }: { locale: Locale }) {
             copiedEmail={copiedEmail}
             toastMessage={toastMessage}
             activeTool={activeTool}
+            overlayOpen={overlayOpen}
+            onToggleOverlay={() => setOverlayOpen((prev) => !prev)}
             onSelectSection={handleSelectSection}
             onToggleCameraMode={handleToggleCameraMode}
             onToggleExploded={handleToggleExploded}
